@@ -10,7 +10,6 @@ package interleave
 
 import (
 	"fmt"
-	"iter"
 	"runtime"
 	"strings"
 )
@@ -53,9 +52,9 @@ type goroutine struct {
 	id      int
 	name    string
 	state   gstate
-	next    func() (struct{}, bool) // runs it until it stops again
-	stop    func()                  // unwinds it
-	yield   func(struct{}) bool     // stops it, from inside
+	next    func()      // runs it until it stops again
+	stop    func()      // unwinds it
+	yield   func() bool // stops it, from inside
 	pending *op
 	waitFor string // what a waiting goroutine waits for
 	line    int
@@ -179,9 +178,7 @@ func (s *Sim) Go(name string, fn func()) {
 	}
 	s.gs = append(s.gs, g)
 	s.woken = append(s.woken, g)
-	// A coroutine is all that is needed, since only one goroutine runs at a
-	// time, and switching to one skips the Go scheduler.
-	g.next, g.stop = iter.Pull(func(yield func(struct{}) bool) {
+	g.next, g.stop = newCoroutine(func(yield func() bool) {
 		defer func() {
 			if p := recover(); p != nil && !s.aborted {
 				s.setFailure(Panic, fmt.Sprintf("%s panicked: %v", g.name, p))
@@ -235,7 +232,7 @@ func (s *Sim) do(o *op) {
 
 // pause gives control to the scheduler until it resumes g.
 func (s *Sim) pause(g *goroutine) (alt int) {
-	if !g.yield(struct{}{}) {
+	if !g.yield() {
 		panic(unwind{})
 	}
 	if n := len(s.steps); n > 0 {
