@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Interleave</title>
+<meta name="description" content="Finds the order of goroutines that breaks a Go program, then replays it step by step.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M1 4h4l6 8h4M1 12h4l6-8h4' fill='none' stroke='%231c66a8' stroke-width='2'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Interleave</h1>
+  <p>Finds the order of goroutines that breaks a Go program, then replays it.</p>
+  <a href="https://github.com/AR10129/interleave">Source on GitHub</a>
+</header>
+
+<nav aria-label="Programs" id="programs"></nav>
+
+<main id="main" hidden>
+  <section class="intro">
+    <div>
+      <h2 id="title"></h2>
+      <p id="about"></p>
+    </div>
+    <div class="switch" role="group" aria-label="Version">
+      <button type="button" id="buggy">Buggy</button>
+      <button type="button" id="fixed">Fixed</button>
+    </div>
+  </section>
+
+  <section class="search" aria-labelledby="search-title">
+    <h3 id="search-title">Orders tried</h3>
+    <p id="verdict" role="status"></p>
+    <div id="orders" class="orders" role="img"></div>
+    <p id="brute" class="quiet"></p>
+  </section>
+
+  <section class="replay" aria-labelledby="replay-title">
+    <div class="bar">
+      <h3 id="replay-title"></h3>
+      <div class="controls">
+        <button type="button" id="prev">Back</button>
+        <button type="button" id="play">Play</button>
+        <button type="button" id="next">Next</button>
+      </div>
+    </div>
+    <p id="now" aria-live="polite"></p>
+    <div class="scroll" id="scroll"><svg id="weave" role="img"></svg></div>
+  </section>
+
+  <div class="detail">
+    <section aria-labelledby="code-title">
+      <h3 id="code-title">Program</h3>
+      <div class="code scroll" id="code" tabindex="0" aria-label="Source code"></div>
+    </section>
+    <section aria-labelledby="state-title">
+      <h3 id="state-title">After this step</h3>
+      <table id="goroutines"></table>
+      <table id="objects"></table>
+      <div class="lesson">
+        <h3 id="lesson-title"></h3>
+        <p id="lesson"></p>
+      </div>
+    </section>
+  </div>
+</main>
+
+<p id="loading" role="status">Loading the engine (1 MB)…</p>
+<script src="app.js"></script>
+</body>
+</html>
