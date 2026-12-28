@@ -176,6 +176,10 @@ func testAgainstBruteForce(t *testing.T, first, count, programs int) {
 }
 
 func TestSmartMatchesBruteForce(t *testing.T) {
+	programs := 400
+	if raceBuild {
+		programs = 20 // every execution is many times slower
+	}
 	for _, group := range []struct {
 		name         string
 		first, count int
@@ -189,7 +193,7 @@ func TestSmartMatchesBruteForce(t *testing.T) {
 	} {
 		t.Run(group.name, func(t *testing.T) {
 			t.Parallel()
-			testAgainstBruteForce(t, group.first, group.count, 400)
+			testAgainstBruteForce(t, group.first, group.count, programs)
 		})
 	}
 }
