@@ -68,6 +68,20 @@ go run ./cmd/interleave -compare  # smart search against brute force
 
 The demo runs the same engine, compiled to WebAssembly, in the browser. It needs no server.
 
+## How it fits together
+
+```mermaid
+flowchart TD
+  T[Go test] --> S
+  C[Command line] --> S
+  B[Browser demo, WebAssembly] --> S
+  S[Search<br>picks who goes next] -->|order to run| D[Scheduler<br>one goroutine at a time]
+  D -->|steps taken| S
+  D <-->|stops before every<br>shared operation| P[Your program<br>on Interleave's types]
+  D --> F[Failure checks]
+  F -->|failing order| R[Replay with<br>step-by-step trace]
+```
+
 ## What it finds
 
 | Failure | Meaning |
@@ -85,7 +99,17 @@ It provides `Go`, `Mutex`, `RWMutex`, `WaitGroup`, `Chan`, `Select`, `TrySelect`
 
 Each goroutine stops just before every operation on a shared object, and the search picks who goes next. Trying every order soon becomes impossible, but most orders cannot differ in their result. If two goroutines touch different objects, it does not matter who goes first.
 
-The smart search uses this. It runs one order, looks for pairs of steps that could have happened the other way round with a different result, and goes back only to those. This is dynamic partial-order reduction [1]. Sleep sets [2] stop it from reaching the same result by a second route.
+The smart search uses this. It runs one order, looks for pairs of steps that could have happened the other way round with a different result, and goes back only to those. This is dynamic partial-order reduction [1]. Sleep sets [2] stop it from reaching the same result by a second route. If it reaches its limit first, it reports that the search is incomplete.
+
+```mermaid
+flowchart LR
+  A[Run one order] --> B{Failed?}
+  B -->|yes| C[Replay it,<br>print the steps]
+  B -->|no| D[Plan to swap pairs<br>of steps that could<br>change the result]
+  D --> F{Plans left?}
+  F -->|yes| A
+  F -->|no| G[Every result<br>covered]
+```
 
 The repaired example programs, and a group of workers that mostly use counters of their own and then share one lock:
 
