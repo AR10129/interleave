@@ -4,7 +4,9 @@ Interleave finds the order of goroutines that breaks a concurrent Go program, th
 
 Concurrency bugs are hard to catch because they depend on timing. A test can pass thousands of times and fail in production. Interleave takes control of the order goroutines run in and works through the possibilities. When an order fails, it prints the exact steps, and the same failure happens every time you replay them.
 
-**[Try the demo in your browser](https://ar10129.github.io/interleave/)**
+**[Try the demo in your browser](https://ar10129.github.io/interleave/) · [Watch the 42-second video](https://youtu.be/Skc-HrM9icQ)**
+
+<a href="https://youtu.be/Skc-HrM9icQ"><img src=".github/demo-video.png" width="640" alt="Video: Interleave replays a real Kubernetes deadlock"></a>
 
 ## Example
 
@@ -198,4 +200,4 @@ go test ./...
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE). The gophers are based on the [Go gopher](https://go.dev/blog/gopher) by Renee French, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
