@@ -109,7 +109,7 @@ flowchart TD
 | Failure | Meaning |
 | --- | --- |
 | Deadlock | No goroutine can move, and the main one has not finished |
-| Stuck goroutine | The main goroutine finished, but others are blocked for ever, or a goroutine waits on a nil channel |
+| Stuck goroutine | The main goroutine finished, but others are blocked for ever |
 | Data race | Two accesses to a variable, at least one a write, with nothing ordering them |
 | Broken rule | An `Assert` in the program is false |
 | Panic | For example, a send on a closed channel or a negative wait group |
@@ -157,7 +157,7 @@ go test ./...
 
 ## Limits
 
-- It is for small programs. The number of orders grows very fast when many goroutines use the same lock or channel. Eight goroutines that each take one lock need 40,320 orders, about 4 seconds on a laptop. Nine need more than the default limit of 100,000. So do three workers sharing a queue of three jobs. Test the smallest version that shows the behaviour.
+- It is for small programs. The number of orders grows very fast when many goroutines use the same lock or channel. Eight goroutines that each take one lock need 40,320 orders, about 4 seconds on a laptop. Nine need more than the default limit of 100,000. Three workers that take three jobs from a queue and send back results need 53,016, and with five jobs they pass the limit too. Test the smallest version that shows the behaviour.
 - A program must use Interleave's types. Existing code cannot be tested unchanged.
 - An ordinary variable shared between goroutines is invisible to it. A program with a race on one can still get "no failure in any order", so shared data belongs in a `Var`.
 - The program must do the same thing when run in the same order. It cannot depend on the clock, random numbers or map order.

@@ -1,6 +1,12 @@
 package interleave
 
-import "fmt"
+import (
+	"fmt"
+	"runtime"
+	"strings"
+	"sync"
+	"sync/atomic"
+)
 
 // Chan behaves like a Go channel and follows the runtime's rules: an operation
 // that cannot finish joins a first-come first-served queue on the channel, and
@@ -135,9 +141,40 @@ type Case struct {
 	after   func()
 }
 
-// blockedForever is the panic for waiting on nothing but nil channels, which
-// belong to no Sim that could report it.
-type blockedForever string
+// nilWaits holds the ids of goroutines that wait on nothing but nil channels. A
+// nil channel does not know its Sim, so blockForever cannot stop the goroutine
+// there. It makes the goroutine unwind instead, which recover cannot prevent,
+// and stayBlocked stops it at the next place that does know.
+var nilWaits struct {
+	ids   sync.Map
+	count atomic.Int32 // lets stayBlocked skip the slow part
+}
+
+func blockForever() {
+	nilWaits.ids.Store(goroutineID(), nil)
+	nilWaits.count.Add(1)
+	runtime.Goexit()
+}
+
+// stayBlocked never returns if the calling goroutine waits on a nil channel.
+func (s *Sim) stayBlocked() {
+	if s.aborted || nilWaits.count.Load() == 0 {
+		return
+	}
+	if _, waits := nilWaits.ids.LoadAndDelete(goroutineID()); waits {
+		nilWaits.count.Add(-1)
+		s.cur.state = waiting
+		s.cur.waitFor = "use a nil channel"
+		s.pause(s.cur)
+	}
+}
+
+// goroutineID reads the id from the first line of a stack trace, "goroutine 7
+// [running]:". Go has no other way to get it.
+func goroutineID() string {
+	buf := make([]byte, 40)
+	return strings.Fields(string(buf[:runtime.Stack(buf, false)]))[1]
+}
 
 // Select waits until one case can proceed, performs it, runs its callback and
 // returns its index. When several are ready, the search tries each of them. As in
@@ -200,7 +237,7 @@ func choose(all []Case, hasDefault bool) int {
 		if hasDefault {
 			return -1
 		}
-		panic(blockedForever("there is no channel to wait for, or only nil ones"))
+		blockForever()
 	}
 	s := cases[0].s
 	readyCases := func() (r []int) {

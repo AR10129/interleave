@@ -66,6 +66,29 @@ func TestDetection(t *testing.T) {
 			var c *il.Chan[int]
 			s.Go("a", func() { c.Recv() })
 		}},
+		{"main waiting on a nil channel", il.Deadlock, func(s *il.Sim) {
+			var c *il.Chan[int]
+			c.Send(1)
+		}},
+		{"recovering does not end a wait on a nil channel", il.Stuck, func(s *il.Sim) {
+			var c *il.Chan[int]
+			s.Go("a", func() { defer func() { recover() }(); c.Recv() })
+		}},
+		{"a worker that recovers in a loop on a nil channel", il.Stuck, func(s *il.Sim) {
+			var c *il.Chan[int]
+			s.Go("a", func() {
+				for {
+					func() { defer func() { recover() }(); c.Recv() }()
+				}
+			})
+		}},
+		{"a blocked goroutine does not run its deferred calls", il.Deadlock, func(s *il.Sim) {
+			var c *il.Chan[int]
+			wg := il.NewWaitGroup(s, "wg")
+			wg.Add(1)
+			s.Go("a", func() { defer wg.Done(); c.Recv() })
+			wg.Wait()
+		}},
 		{"closing a nil channel", il.Panic, func(s *il.Sim) {
 			var c *il.Chan[int]
 			c.Close()
@@ -226,6 +249,25 @@ func TestDetection(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestFailureMessages(t *testing.T) {
+	for want, prog := range map[string]func(*il.Sim){
+		"main panicked: close of closed channel": func(s *il.Sim) {
+			c := il.NewChan[int](s, "c", 0)
+			c.Close()
+			c.Close()
+		},
+		"main panicked: out of paper":                           func(*il.Sim) { panic("out of paper") },
+		"main panicked: sync: negative WaitGroup counter":       func(s *il.Sim) { il.NewWaitGroup(s, "wg").Done() },
+		"unlock of unlocked mutex mu":                           func(s *il.Sim) { il.NewMutex(s, "mu").Unlock() },
+		"the answer is 41":                                      func(s *il.Sim) { s.Assert(false, "the answer is %d", 41) },
+		"nobody can move: main is waiting to use a nil channel": func(*il.Sim) { var c *il.Chan[int]; c.Recv() },
+	} {
+		if r := il.Explore(prog, il.Options{}); r.Failure == nil || r.Failure.Message != want {
+			t.Errorf("want %q, got %s", want, r)
+		}
 	}
 }
 

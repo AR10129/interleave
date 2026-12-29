@@ -162,6 +162,7 @@ func (s *Sim) Go(name string, fn func()) {
 	if s.aborted {
 		s.halt()
 	}
+	s.stayBlocked()
 	if len(s.gs) == maxGoroutines {
 		s.fail(Misuse, "more than %d goroutines", maxGoroutines)
 	}
@@ -178,12 +179,9 @@ func (s *Sim) Go(name string, fn func()) {
 	g.next, g.stop = newCoroutine(func(yield func() bool) {
 		defer func() {
 			if p := recover(); p != nil && !s.aborted {
-				if p, ok := p.(blockedForever); ok {
-					s.setFailure(Stuck, g.name+" waits for ever: "+string(p))
-				} else {
-					s.setFailure(Panic, fmt.Sprintf("%s panicked: %v", g.name, p))
-				}
+				s.setFailure(Panic, fmt.Sprintf("%s panicked: %v", g.name, p))
 			}
+			s.stayBlocked()
 			g.state = done
 			g.pending = nil
 		}()
@@ -228,6 +226,7 @@ func (s *Sim) do(o *op) {
 	if s.aborted {
 		s.halt()
 	}
+	s.stayBlocked()
 	g := s.cur
 	g.pending = o
 	g.state = ready
