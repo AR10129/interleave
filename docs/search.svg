@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 498" width="780" height="498" role="img" aria-labelledby="title desc">
+<title id="title">How the search works</title>
+<desc id="desc">Run one order. If it failed, replay it and print the steps. If not, plan more orders by swapping steps that could change the result. While plans are left, run the next one. When none are left, every result is covered.</desc>
+<style>
+text { font: 14px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5d554a; text-anchor: middle }
+.t { font-size: 16px; font-weight: 600; fill: #211d17 }
+.l { fill: none; stroke: #211d17; stroke-width: 1.5 }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#211d17"/></marker></defs>
+<rect width="780" height="498" rx="14" fill="#f4eee1"/>
+<rect x="30" y="150" width="160" height="60" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="110" y="186" class="t">Run one order</text>
+<path d="M228 180L300 134L372 180L300 226Z" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="300" y="186" class="t">Failed?</text>
+<rect x="190" y="24" width="220" height="66" rx="10" fill="#fbf8f1" stroke="#b3261e" stroke-width="1.5"/>
+<text x="300" y="52" class="t">Replay it</text>
+<text x="300" y="73">print the steps</text>
+<rect x="450" y="144" width="300" height="72" rx="10" fill="#fbf8f1" stroke="#007d9c" stroke-width="1.5"/>
+<text x="600" y="175" class="t">Plan more orders</text>
+<text x="600" y="196">swap steps that could change the result</text>
+<path d="M514 318L600 272L686 318L600 364Z" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5" stroke-linejoin="round"/>
+<text x="600" y="324" class="t">Plans left?</text>
+<rect x="490" y="412" width="220" height="62" rx="10" fill="#fbf8f1" stroke="#3c6e1f" stroke-width="1.5"/>
+<text x="600" y="449" class="t">Every result covered</text>
+<path d="M190 180H226" class="l" marker-end="url(#a)"/>
+<path d="M300 134V92" class="l" marker-end="url(#a)"/>
+<text x="312" y="120" style="text-anchor:start">yes</text>
+<path d="M372 180H448" class="l" marker-end="url(#a)"/>
+<text x="408" y="170" style="text-anchor:middle">no</text>
+<path d="M600 216V270" class="l" marker-end="url(#a)"/>
+<path d="M514 318H120Q110 318 110 308V212" class="l" marker-end="url(#a)"/>
+<text x="400" y="308" style="text-anchor:middle">yes</text>
+<path d="M600 364V410" class="l" marker-end="url(#a)"/>
+<text x="612" y="394" style="text-anchor:start">no</text>
+</svg>

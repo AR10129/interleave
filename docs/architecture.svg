@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 780 680" width="780" height="680" role="img" aria-labelledby="title desc">
+<title id="title">How Interleave fits together</title>
+<desc id="desc">A Go test, the command line or the browser demo starts the search. The search tells the scheduler which order to run and learns which steps were taken. The scheduler runs your program one goroutine at a time and passes each result to the failure checks. A failing order is replayed step by step.</desc>
+<style>
+text { font: 14px system-ui, -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; fill: #5d554a; text-anchor: middle }
+.t { font-size: 16px; font-weight: 600; fill: #211d17 }
+.l { fill: none; stroke: #211d17; stroke-width: 1.5 }
+</style>
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#211d17"/></marker></defs>
+<rect width="780" height="680" rx="14" fill="#f4eee1"/>
+<rect x="50" y="32" width="200" height="60" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="150" y="57" class="t">Go test</text>
+<text x="150" y="78">your own code</text>
+<rect x="290" y="32" width="200" height="60" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="390" y="57" class="t">Command line</text>
+<text x="390" y="78">example programs</text>
+<rect x="530" y="32" width="200" height="60" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="630" y="57" class="t">Browser demo</text>
+<text x="630" y="78">WebAssembly</text>
+<path d="M150 92V112Q150 122 160 122H320Q330 122 330 132V152" class="l" marker-end="url(#a)"/>
+<path d="M390 92V152" class="l" marker-end="url(#a)"/>
+<path d="M630 92V112Q630 122 620 122H460Q450 122 450 132V152" class="l" marker-end="url(#a)"/>
+<rect x="250" y="154" width="280" height="66" rx="10" fill="#fbf8f1" stroke="#007d9c" stroke-width="1.5"/>
+<text x="390" y="182" class="t">Search</text>
+<text x="390" y="203">picks who goes next</text>
+<rect x="250" y="298" width="280" height="66" rx="10" fill="#fbf8f1" stroke="#007d9c" stroke-width="1.5"/>
+<text x="390" y="326" class="t">Scheduler</text>
+<text x="390" y="347">runs one goroutine at a time</text>
+<path d="M330 220V296" class="l" marker-end="url(#a)"/>
+<path d="M450 298V222" class="l" marker-end="url(#a)"/>
+<text x="318" y="264" style="text-anchor:end">order to run</text>
+<text x="462" y="264" style="text-anchor:start">steps taken</text>
+<path d="M250 331H200Q190 331 190 341V440" class="l" marker-start="url(#a)" marker-end="url(#a)"/>
+<text x="176" y="384" style="text-anchor:end">stops before every</text>
+<text x="176" y="403" style="text-anchor:end">shared operation</text>
+<path d="M530 331H580Q590 331 590 341V440" class="l" marker-end="url(#a)"/>
+<rect x="50" y="442" width="280" height="66" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="190" y="470" class="t">Your program</text>
+<text x="190" y="491">built on Interleave’s types</text>
+<rect x="450" y="442" width="280" height="66" rx="10" fill="#fbf8f1" stroke="#211d17" stroke-width="1.5"/>
+<text x="590" y="470" class="t">Failure checks</text>
+<text x="590" y="491">deadlock, data race, broken rule</text>
+<path d="M590 508V580" class="l" marker-end="url(#a)"/>
+<text x="602" y="550" style="text-anchor:start">failing order</text>
+<rect x="450" y="582" width="280" height="66" rx="10" fill="#fbf8f1" stroke="#b3261e" stroke-width="1.5"/>
+<text x="590" y="610" class="t">Replay</text>
+<text x="590" y="631">shows every step</text>
+</svg>
