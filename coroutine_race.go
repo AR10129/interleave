@@ -2,6 +2,8 @@
 
 package interleave
 
+import "runtime"
+
 const raceBuild = true
 
 // newCoroutine is the version for go test -race. The race detector never frees
@@ -10,7 +12,7 @@ const raceBuild = true
 func newCoroutine(fn func(yield func() bool)) (next, stop func()) {
 	resume := make(chan bool) // false means stop
 	paused := make(chan struct{})
-	started, finished := false, false
+	started, stopping, finished, returned := false, false, false, false
 	switchTo := func(run bool) {
 		if finished {
 			return
@@ -27,14 +29,22 @@ func newCoroutine(fn func(yield func() bool)) (next, stop func()) {
 					paused <- struct{}{}
 				}()
 				fn(func() bool {
+					if stopping {
+						return false // a deferred call while unwinding
+					}
 					paused <- struct{}{}
 					return <-resume
 				})
+				returned = true
 			}()
 		} else {
+			stopping = !run
 			resume <- run
 		}
 		<-paused
+		if run && finished && !returned {
+			runtime.Goexit() // fn called Goexit; pass it on, as iter.Pull does
+		}
 	}
 	return func() { switchTo(true) }, func() { switchTo(false) }
 }

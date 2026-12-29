@@ -73,12 +73,14 @@ type RWMutex struct {
 	writer    *goroutine // the writer that holds the lock or is next in line
 	held      bool
 	readers   int
-	freed     clock // released by writers
-	readFreed clock // released by readers
+	lent      map[*goroutine]int // read locks each goroutine took and still holds
+	unpaired  bool               // some RUnlock was not for its own goroutine's RLock
+	freed     clock              // released by writers
+	readFreed clock              // released by readers
 }
 
 func NewRWMutex(s *Sim, name string) *RWMutex {
-	m := &RWMutex{s: s}
+	m := &RWMutex{s: s, lent: map[*goroutine]int{}}
 	m.obj = s.newObject("rwmutex", name, func() string {
 		switch {
 		case m.held:
@@ -134,20 +136,34 @@ func (m *RWMutex) RLock() {
 		enabled: func() bool { return m.writer == nil },
 		run: func(int) {
 			m.readers++
+			m.lent[m.s.cur]++
 			m.s.cur.sync.join(m.freed)
 			m.s.notef("read-locks %s", m.obj.name)
 		},
 	})
 }
 
+// RUnlock may release a read lock that another goroutine took. Then it matters
+// whether it runs before or after that RLock. Releasing one's own lock commutes
+// with other readers, as long as nobody has released it already.
 func (m *RWMutex) RUnlock() {
+	g := m.s.cur
+	own := func() bool { return m.lent[g] > 0 && !m.unpaired }
 	m.s.do(&op{
+		extra: func() []access {
+			if own() {
+				return nil
+			}
+			return []access{{m.obj.id, exclusive}}
+		},
 		kind: opRUnlock, access: []access{{m.obj.id, sharing}}, desc: "read-unlock " + m.obj.name,
 		run: func(int) {
 			m.s.notef("read-unlocks %s", m.obj.name)
 			if m.readers == 0 {
 				m.s.fail(Misuse, "read-unlock of %s, which is not read-locked", m.obj.name)
 			}
+			m.unpaired = !own()
+			m.lent[g]--
 			m.readers--
 			m.readFreed.join(m.s.cur.sync)
 		},
@@ -188,7 +204,9 @@ func (w *WaitGroup) add(n int, k kind, c class, desc string) {
 				w.s.notef("adds %d to %s, now %d", n, w.obj.name, w.count)
 			}
 			if w.count < 0 {
-				panic("sync: negative WaitGroup counter")
+				// Which Done goes below zero depends on the order, so this must be
+				// a failure even if one of them recovers from the panic.
+				w.s.fail(Panic, "%s panicked: sync: negative WaitGroup counter", w.s.cur.name)
 			}
 		},
 	})

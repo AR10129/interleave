@@ -3,6 +3,7 @@ package interleave
 import (
 	"math/bits"
 	"math/rand/v2"
+	"runtime"
 	"time"
 )
 
@@ -99,7 +100,7 @@ func Explore(prog func(*Sim), opts Options) Report {
 	e.rng = rand.New(rand.NewPCG(e.opts.Seed, 0))
 	e.rep.Strategy = opts.Strategy
 	start := time.Now()
-	e.search()
+	detached(e.search)
 	e.rep.Elapsed = time.Since(start)
 	if f := e.rep.Failure; f != nil {
 		f.Trace = Replay(prog, f.Schedule, opts).Trace
@@ -340,8 +341,12 @@ func (e *explorer) nextPath() bool {
 }
 
 // Replay runs prog once in exactly the given order and records every step.
-func Replay(prog func(*Sim), order Schedule, opts Options) Report {
-	opts = opts.withDefaults()
+func Replay(prog func(*Sim), order Schedule, opts Options) (r Report) {
+	detached(func() { r = replay(prog, order, opts.withDefaults()) })
+	return r
+}
+
+func replay(prog func(*Sim), order Schedule, opts Options) Report {
 	s := newSim(opts, true)
 	s.start(prog)
 	s.recordStart()
@@ -367,4 +372,21 @@ func Replay(prog func(*Sim), order Schedule, opts Options) Report {
 	}
 	s.shutdown()
 	return r
+}
+
+// detached runs fn on a goroutine of its own. Coroutines may not be stopped from
+// another goroutine if the one that made them is locked to an OS thread, which
+// the caller might be.
+func detached(fn func()) {
+	returned := false
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		fn()
+		returned = true
+	}()
+	<-done
+	if !returned {
+		runtime.Goexit() // the program called t.FailNow, which must end the test
+	}
 }

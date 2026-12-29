@@ -61,12 +61,23 @@ func randomProgram(r *rand.Rand, first, count int) (func(*Sim), string) {
 						rw.Lock()
 						rw.Unlock()
 					case 8:
-						rw.RLock()
+						if x.b == 0 {
+							rw.RLock()
+						} else {
+							rw.RUnlock() // often another goroutine's lock, or nobody's
+						}
 					case 9:
 						wg.Add(1)
 					case 10:
-						wg.Add(1)
-						wg.Done()
+						if x.b == 0 {
+							wg.Add(1)
+							wg.Done()
+						} else {
+							func() {
+								defer func() { recover() }()
+								wg.Done()
+							}()
+						}
 					case 11:
 						wg.Wait()
 					case 12:

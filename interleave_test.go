@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"strings"
 	"testing"
+	"time"
 
 	il "github.com/AR10129/interleave"
 )
@@ -20,6 +21,54 @@ func TestDetection(t *testing.T) {
 			x := il.NewVar(s, "x", 0)
 			s.Go("a", func() { x.Store(1) })
 			x.Store(2)
+		}},
+		{"a read lock released by the wrong goroutine", il.Misuse, func(s *il.Sim) {
+			mu := il.NewRWMutex(s, "mu")
+			s.Go("a", func() { mu.RLock() })
+			mu.RUnlock()
+		}},
+		{"a read lock handed to another goroutine", none, func(s *il.Sim) {
+			mu := il.NewRWMutex(s, "mu")
+			mu.RLock()
+			s.Go("a", mu.RUnlock)
+			mu.Lock()
+		}},
+		{"recovering does not hide a negative wait group", il.Panic, func(s *il.Sim) {
+			wg := il.NewWaitGroup(s, "wg")
+			wg.Add(1)
+			s.Go("a", wg.Done)
+			s.Go("b", func() { defer func() { recover() }(); wg.Done() })
+		}},
+		{"a worker that recovers in a loop", il.Stuck, func(s *il.Sim) {
+			jobs := il.NewChan[int](s, "jobs", 0)
+			s.Go("worker", func() {
+				for {
+					func() { defer func() { recover() }(); jobs.Recv() }()
+				}
+			})
+			jobs.Send(1)
+		}},
+		{"a nil channel switches a case off", none, func(s *il.Sim) {
+			a, b := il.NewChan[int](s, "a", 1), il.NewChan[int](s, "b", 1)
+			a.Send(1)
+			b.Send(2)
+			for range 2 {
+				if il.Select(a.OnRecv(nil), b.OnRecv(nil)) == 0 {
+					a = nil
+				} else {
+					b = nil
+				}
+			}
+			s.Assert(a == nil && b == nil, "a case on a nil channel was chosen")
+			s.Assert(il.TrySelect(a.OnRecv(nil), b.OnSend(1, nil)) == -1, "a nil channel was ready")
+		}},
+		{"waiting on a nil channel", il.Stuck, func(s *il.Sim) {
+			var c *il.Chan[int]
+			s.Go("a", func() { c.Recv() })
+		}},
+		{"closing a nil channel", il.Panic, func(s *il.Sim) {
+			var c *il.Chan[int]
+			c.Close()
 		}},
 		{"reads alone do not race", none, func(s *il.Sim) {
 			x := il.NewVar(s, "x", 0)
@@ -252,8 +301,35 @@ func TestExecutionsLeaveNothingBehind(t *testing.T) {
 		}
 		c.Recv()
 	}, il.Options{Strategy: il.Exhaustive, CountFailures: true, MaxExecutions: 500})
-	if after := runtime.NumGoroutine(); after > before {
+	after := runtime.NumGoroutine()
+	for i := 0; i < 100 && after > before; i++ {
+		time.Sleep(10 * time.Millisecond) // the last one may still be exiting
+		after = runtime.NumGoroutine()
+	}
+	if after > before {
 		t.Errorf("%d goroutines before, %d after", before, after)
+	}
+}
+
+func TestCallerMayBeLockedToItsThread(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	r := il.Explore(func(s *il.Sim) { il.NewChan[int](s, "c", 0).Recv() }, il.Options{})
+	if r.Failure == nil || r.Failure.Kind != il.Deadlock {
+		t.Errorf("want a deadlock, got %s", r)
+	}
+}
+
+func TestFailNowEndsTheTest(t *testing.T) {
+	ended := make(chan bool)
+	go func() {
+		returned := false
+		defer func() { ended <- !returned }()
+		il.Explore(func(*il.Sim) { runtime.Goexit() }, il.Options{}) // as FailNow does
+		returned = true
+	}()
+	if !<-ended {
+		t.Error("Explore carried on")
 	}
 }
 

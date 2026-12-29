@@ -96,6 +96,9 @@ func (c *Chan[E]) Recv() (v E, ok bool) {
 }
 
 func (c *Chan[E]) Close() {
+	if c == nil {
+		panic("close of nil channel")
+	}
 	c.s.do(&op{
 		access: []access{{c.obj.id, exclusive}}, extra: c.others, desc: "close " + c.obj.name,
 		run: func(int) {
@@ -132,8 +135,13 @@ type Case struct {
 	after   func()
 }
 
+// blockedForever is the panic for waiting on nothing but nil channels, which
+// belong to no Sim that could report it.
+type blockedForever string
+
 // Select waits until one case can proceed, performs it, runs its callback and
-// returns its index. When several are ready, the search tries each of them.
+// returns its index. When several are ready, the search tries each of them. As in
+// Go, a case on a nil channel is never ready.
 func Select(cases ...Case) int { return choose(cases, false) }
 
 // TrySelect is a select with a default: it returns -1 if no case is ready.
@@ -141,6 +149,9 @@ func TrySelect(cases ...Case) int { return choose(cases, true) }
 
 // OnSend is a select case that sends v and then calls then, which may be nil.
 func (c *Chan[E]) OnSend(v E, then func()) Case {
+	if c == nil {
+		return Case{}
+	}
 	w := &waiter[E]{value: v}
 	return Case{
 		s: c.s, obj: c.obj, desc: "send on " + c.obj.name, others: c.others,
@@ -159,6 +170,9 @@ func (c *Chan[E]) OnSend(v E, then func()) Case {
 // OnRecv is a select case that receives and passes the result to then, which may
 // be nil.
 func (c *Chan[E]) OnRecv(then func(v E, ok bool)) Case {
+	if c == nil {
+		return Case{}
+	}
 	w := &waiter[E]{}
 	return Case{
 		s: c.s, obj: c.obj, desc: "receive from " + c.obj.name, others: c.others,
@@ -174,9 +188,19 @@ func (c *Chan[E]) OnRecv(then func(v E, ok bool)) Case {
 	}
 }
 
-func choose(cases []Case, hasDefault bool) int {
+func choose(all []Case, hasDefault bool) int {
+	var cases []Case // those on real channels
+	var index []int  // and their place in all
+	for i, c := range all {
+		if c.s != nil {
+			cases, index = append(cases, c), append(index, i)
+		}
+	}
 	if len(cases) == 0 {
-		panic("interleave: select needs at least one case")
+		if hasDefault {
+			return -1
+		}
+		panic(blockedForever("there is no channel to wait for, or only nil ones"))
 	}
 	s := cases[0].s
 	readyCases := func() (r []int) {
@@ -231,10 +255,11 @@ func choose(cases []Case, hasDefault bool) int {
 		}
 		fired = wait.fired
 	}
-	if fired >= 0 {
-		cases[fired].after()
+	if fired < 0 {
+		return -1
 	}
-	return fired
+	cases[fired].after()
+	return index[fired]
 }
 
 // complete finishes another goroutine's blocked operation through case i. It

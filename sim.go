@@ -71,7 +71,7 @@ type class int
 const (
 	exclusive class = iota // commutes with nothing
 	reading                // loads, WaitGroup.Wait
-	sharing                // RLock and RUnlock
+	sharing                // RLock, and RUnlock of a lock the goroutine took itself
 	finishing              // WaitGroup.Done
 	numClasses
 )
@@ -157,13 +157,10 @@ func newSim(opts Options, recording bool) *Sim {
 	return &Sim{ignoreRaces: opts.IgnoreRaces, recording: recording}
 }
 
-// unwind is the panic that takes a goroutine down when an execution is over.
-type unwind struct{}
-
 // Go starts fn as a new goroutine. The name appears in traces.
 func (s *Sim) Go(name string, fn func()) {
 	if s.aborted {
-		panic(unwind{})
+		s.halt()
 	}
 	if len(s.gs) == maxGoroutines {
 		s.fail(Misuse, "more than %d goroutines", maxGoroutines)
@@ -181,7 +178,11 @@ func (s *Sim) Go(name string, fn func()) {
 	g.next, g.stop = newCoroutine(func(yield func() bool) {
 		defer func() {
 			if p := recover(); p != nil && !s.aborted {
-				s.setFailure(Panic, fmt.Sprintf("%s panicked: %v", g.name, p))
+				if p, ok := p.(blockedForever); ok {
+					s.setFailure(Stuck, g.name+" waits for ever: "+string(p))
+				} else {
+					s.setFailure(Panic, fmt.Sprintf("%s panicked: %v", g.name, p))
+				}
 			}
 			g.state = done
 			g.pending = nil
@@ -200,7 +201,15 @@ func (s *Sim) Assert(cond bool, format string, args ...any) {
 
 func (s *Sim) fail(k FailureKind, format string, args ...any) {
 	s.setFailure(k, fmt.Sprintf(format, args...))
-	panic(unwind{})
+	s.halt()
+}
+
+// halt ends the calling goroutine because the execution is over. It gives
+// control back first, so that the goroutine unwinds in shutdown. Unlike a panic,
+// Goexit cannot be recovered, so a program that recovers in a loop still ends.
+func (s *Sim) halt() {
+	s.cur.yield()
+	runtime.Goexit()
 }
 
 func (s *Sim) setFailure(k FailureKind, msg string) {
@@ -217,7 +226,7 @@ func (s *Sim) setFailure(k FailureKind, msg string) {
 // picked this goroutine and o has run.
 func (s *Sim) do(o *op) {
 	if s.aborted {
-		panic(unwind{})
+		s.halt()
 	}
 	g := s.cur
 	g.pending = o
@@ -233,7 +242,7 @@ func (s *Sim) do(o *op) {
 // pause gives control to the scheduler until it resumes g.
 func (s *Sim) pause(g *goroutine) (alt int) {
 	if !g.yield() {
-		panic(unwind{})
+		runtime.Goexit()
 	}
 	if n := len(s.steps); n > 0 {
 		alt = s.steps[n-1].alt
@@ -345,8 +354,10 @@ func (g *goroutine) blockedOn() string {
 func (s *Sim) shutdown() {
 	s.aborted = true
 	for _, g := range s.gs {
-		s.cur = g
-		g.stop()
+		if g.state != done {
+			s.cur = g
+			g.stop()
+		}
 	}
 }
 

@@ -13,8 +13,17 @@ const raceBuild = false
 // Switching this way avoids the Go scheduler and is several times faster than
 // passing control over channels.
 func newCoroutine(fn func(yield func() bool)) (next, stop func()) {
-	n, stop := iter.Pull(func(yield func(struct{}) bool) {
+	resume, unwind := iter.Pull(func(yield func(struct{}) bool) {
 		fn(func() bool { return yield(struct{}{}) })
 	})
-	return func() { n() }, stop
+	return func() { resume() }, func() {
+		// A goroutine that is stopped ends with Goexit, which iter.Pull repeats
+		// in the caller of stop. Let it end a throwaway goroutine.
+		stopped := make(chan struct{})
+		go func() {
+			defer close(stopped)
+			unwind()
+		}()
+		<-stopped
+	}
 }
