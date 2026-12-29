@@ -4,6 +4,8 @@ Interleave finds the order of goroutines that breaks a concurrent Go program, th
 
 Concurrency bugs are hard to catch because they depend on timing. A test can pass thousands of times and fail in production. Interleave takes control of the order goroutines run in and works through the possibilities. When an order fails, it prints the exact steps, and the same failure happens every time you replay them.
 
+**[Try the demo in your browser](https://ar10129.github.io/interleave/)**
+
 ## Example
 
 Two people withdraw ₹100 from an account that holds ₹100. Each access is locked, so there is no data race and `go test -race` has nothing to report.
