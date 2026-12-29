@@ -55,11 +55,31 @@ found in execution 2
 schedule: 0,1,1,1,2,2,2,2,2,2,2,2,1,1,1,1,1,0,0,0
 ```
 
-Pass the schedule to `ParseSchedule` and `Replay` to run that order again.
-
-## Try it
+## Use it in your project
 
 Go 1.25 or later is required. There are no other dependencies.
+
+```
+go get github.com/AR10129/interleave
+```
+
+1. Pick a small piece of concurrent code, and write it in a test with Interleave's types: `Mutex` for `sync.Mutex`, `Chan` for a channel, `Var` for a shared variable, `s.Go` for `go`.
+2. State what must be true with `s.Assert`. Deadlocks, data races and panics are found without it.
+3. Run `go test`. A failure prints the steps and a schedule.
+
+To run a failing order again, for example while debugging, move the program into a function of its own and pass it the schedule:
+
+```go
+order, err := interleave.ParseSchedule("0,1,1,1,2,2,2,2,2,2,2,2,1,1,1,1,1,0,0,0")
+if err != nil {
+	t.Fatal(err)
+}
+t.Log(interleave.Replay(withdrawTwice, order, interleave.Options{}))
+```
+
+## Try the examples
+
+From a copy of this repository:
 
 ```
 go run ./cmd/demo                 # browser demo on http://localhost:8080
