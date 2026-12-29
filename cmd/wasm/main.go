@@ -13,7 +13,7 @@ import (
 )
 
 const (
-	bruteForceLimit = 20_000
+	bruteForceLimit = 7_000
 	shownOrders     = 60
 )
 
@@ -23,9 +23,9 @@ type version struct {
 }
 
 type program struct {
-	ID, Title, About, Why, Cure string
-	Kind                        interleave.FailureKind
-	Buggy, Fixed                version
+	ID, Title, About, Why, Cure, Link string
+	Kind                              interleave.FailureKind
+	Buggy, Fixed                      version
 }
 
 type order struct {
@@ -50,7 +50,7 @@ func programs(js.Value, []js.Value) any {
 	var out []program
 	for _, p := range examples.All {
 		out = append(out, program{
-			p.ID, p.Title, p.About, p.Why, p.Cure, p.Want,
+			p.ID, p.Title, p.About, p.Why, p.Cure, p.Link, p.Want,
 			version{p.Buggy.Source, p.Buggy.FirstLine},
 			version{p.Fixed.Source, p.Fixed.FirstLine},
 		})

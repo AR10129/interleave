@@ -109,6 +109,8 @@ function showResult() {
   $("lesson-box").classList.toggle("is-fixed", fixed);
   $("lesson-title").textContent = fixed ? "The fix" : "Why it breaks";
   $("lesson").textContent = fixed ? program.Cure : program.Why;
+  $("origin").hidden = !program.Link;
+  $("origin-link").href = program.Link;
   $("command").textContent = `go run ./cmd/interleave ${fixed ? "-fixed " : ""}-replay ${result.Schedule} ${program.ID}`;
   $("scrub").max = result.Trace.length - 1;
   buildTrack();
@@ -304,8 +306,9 @@ const STICKERS = {
   readlock: [["asleep", 2, 10, 42, -8], ["gold", 56, 14, 42, 8], ["p-padlock", 31, 54, 38, -4]],
   waitgroup: [["gold", 2, 24, 44, -10], ["p-letter", 36, 62, 32, 8], ["blue", 58, 26, 38, 6], ["p-sign", 48, 2, 38, -4]],
   close: [["blue", 2, 8, 44, -8], ["dizzy", 54, 14, 42, 9], ["p-plug", 28, 58, 44, -8]],
+  kubelet: [["asleep", 2, 6, 40, -8], ["drowsy", 58, 10, 40, 8], ["p-tray", 8, 56, 42, -5], ["p-padlock", 58, 60, 32, 7]],
 };
-const GOPHERS = { blue: [1, ""], gold: [2, ""], lilac: [3, ""], asleep: [1, "blocked"], dizzy: [2, "failed"] };
+const GOPHERS = { blue: [1, ""], gold: [2, ""], lilac: [3, ""], asleep: [1, "blocked"], drowsy: [2, "blocked"], dizzy: [2, "failed"] };
 let sheet = "";
 
 function stick(id) {

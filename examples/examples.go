@@ -17,6 +17,7 @@ type Program struct {
 	Want  interleave.FailureKind // what the buggy version does
 	Why   string                 // the bug
 	Cure  string                 // the fix
+	Link  string                 // the original report, if it is a port of a real bug
 	Buggy Version
 	Fixed Version
 }
@@ -95,6 +96,14 @@ var All = []Program{
 		Why:   "Both can find the channel open before either closes it, and closing it twice panics. Docker had this bug.",
 		Cure:  "Let one atomic step decide who closes it.",
 		Buggy: version("close_buggy.go", closeBuggy), Fixed: version("close_fixed.go", closeFixed),
+	},
+	{
+		ID: "kubelet", Title: "Kubelet deadlock", Want: interleave.Deadlock,
+		About: "Kubernetes queues a status update for each pod while the pods are being deleted.",
+		Why:   "The kubelet waits for room in the queue while it holds a lock. The only goroutine that empties the queue needs that lock when an update fails, so each waits for the other.",
+		Cure:  "Do the cleanup in a goroutine of its own, so the queue keeps moving. This is how Kubernetes fixed it.",
+		Link:  "https://github.com/kubernetes/kubernetes/pull/10182",
+		Buggy: version("kubelet_buggy.go", kubeletBuggy), Fixed: version("kubelet_fixed.go", kubeletFixed),
 	},
 }
 

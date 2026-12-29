@@ -117,6 +117,17 @@ flowchart TD
 
 It provides `Go`, `Mutex`, `RWMutex`, `WaitGroup`, `Chan`, `Select`, `TrySelect`, `Var` and `Atomic`. They follow the rules of the standard library, including the less obvious ones, such as a waiting writer blocking new readers.
 
+## A real bug: the Kubernetes kubelet
+
+In 2015 a kubelet, the Kubernetes agent on each node, could freeze when a user deleted many pods at once ([kubernetes#10182](https://github.com/kubernetes/kubernetes/pull/10182)). `SetPodStatus` put updates on a channel while it held a lock. The one goroutine that emptied the channel needed the same lock whenever an update failed. Once the channel was full, each waited for the other.
+
+The channel had room for 1,000 updates, so with fewer pods than that nothing goes wrong. The [version for Interleave](examples/kubelet_buggy.go) keeps the lock and the channel, but with room for one update and three pods. The API server is replaced by an update that always fails.
+
+```
+go run ./cmd/interleave kubelet         # deadlock, in the first order it tries
+go run ./cmd/interleave -fixed kubelet  # the Kubernetes fix: no failure in any order
+```
+
 ## How the search works
 
 Each goroutine stops just before every operation on a shared object, and the search picks who goes next. Trying every order soon becomes impossible, but most orders cannot differ in their result. If two goroutines touch different objects, it does not matter who goes first.
@@ -139,6 +150,7 @@ The repaired example programs, and a group of workers that mostly use counters o
 | --- | ---: | ---: |
 | Double withdrawal | 10 | 2 |
 | Dining philosophers | 6,501 | 6 |
+| Kubelet deadlock | 13,611 | 172 |
 | 2 workers | 56 | 2 |
 | 3 workers | 15,288 | 6 |
 | 4 workers | more than 100,000 | 24 |

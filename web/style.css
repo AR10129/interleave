@@ -146,7 +146,9 @@ a { color: inherit; text-underline-offset: 3px; }
 .tile.changed strong { background: #fbe9a6; box-shadow: 0 0 0 5px #fbe9a6; border-radius: 2px; }
 
 .findings { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 88px; border-top: 1px solid var(--line); padding-top: 88px; }
-#lesson { margin: 24px 0 48px; font-size: 19px; color: var(--soft); }
+#lesson { margin: 24px 0 0; font-size: 19px; color: var(--soft); }
+#origin { margin-top: 14px; }
+.lesson h3 { margin-top: 48px; }
 .command { margin-top: 10px; display: flex; align-items: center; background: var(--panel); border-radius: 14px; padding: 6px 6px 6px 18px; }
 .command code { flex: 1; padding: 8px 0; overflow-wrap: anywhere; font: 14px/1.5 var(--mono); }
 .command button { flex: none; display: flex; align-items: center; gap: 7px; min-height: 44px; padding: 0 18px; margin-left: 10px; border: 0; border-radius: 99px; background: var(--ink); color: var(--paper); font-weight: 550; font-size: 16px; }
